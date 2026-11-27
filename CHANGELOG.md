@@ -73,7 +73,11 @@ Go 1.27.
 - `analysis`: measuring a `dsp.Processor[float64, float64]` at a given input
   rate, exactly from its transfer function where it has a real one, and
   analyzing recordings in one pass. `Adapt` measures a filter at any sample
-  width and forwards `RealCoefficients` and `Ratio`.
+  width and forwards `RealCoefficients` and `Ratio`. `VoiceActivityBuilder`
+  segments speech from silence in one streaming pass: frames are judged on
+  short-time energy against a tracked noise floor and on spectral flatness, with
+  onset/release hysteresis, a minimum speech length and a short-pause merge,
+  returning sample intervals of the same shape however the signal is chunked.
 - `plot`: charts over `analysis` results, written as SVG or PNG with no
   dependencies outside the standard library.
 - `cmd/dspviz`: one command line over both analyses, with `filter` and

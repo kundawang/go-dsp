@@ -197,6 +197,38 @@ func TestBuildersReset(t *testing.T) {
 				return tr
 			}
 		}},
+		{"VoiceActivityBuilder", func(t *testing.T) (func(), func() any) {
+			b, err := NewVoiceActivityBuilder(rate, VoiceActivityOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			// Room tone, then a tone that is a voice as far as the detector is
+			// concerned. A signal that is tonal from its first sample has
+			// nothing to be speech against and is correctly all floor, which
+			// would make this test compare two empty results.
+			x := make([]float64, 4096)
+			for i := range x {
+				x[i] = 0.003 * math.Sin(2*math.Pi*float64(i*7919)/float64(4096))
+			}
+			for i := 1024; i < 3072; i++ {
+				x[i] += 0.3 * math.Cos(2*math.Pi*float64(i)*150/rate)
+			}
+			return b.Reset, func() any {
+				for _, blk := range unevenBlocks(x) {
+					if err := b.Write(blk); err != nil {
+						t.Fatal(err)
+					}
+				}
+				v, err := b.Close()
+				if err != nil {
+					t.Fatal(err)
+				}
+				if len(v.Segments) == 0 {
+					t.Fatal("no segments, so Reset is not tested on anything")
+				}
+				return v
+			}
+		}},
 		{"SpectrogramBuilder", func(t *testing.T) (func(), func() any) {
 			b, err := NewSpectrogramBuilder(rate, STFTOptions{Size: 256, Columns: 16})
 			if err != nil {

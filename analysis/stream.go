@@ -6,7 +6,8 @@ package analysis
 // behind one of these, which is what lets a file larger than memory be looked at
 // as thoroughly as one that fits: a reader hands each block to every sink in
 // turn and nothing holds more than its own state. SpectrogramBuilder, the level,
-// waveform and histogram builders and the statistics all satisfy it.
+// waveform, histogram and voice activity builders and the statistics all
+// satisfy it.
 type Sink interface {
 	Write(x []float64) error
 }
