@@ -242,6 +242,34 @@ samples (`LIST`, `bext`, `cue `, ...), up to 1 MiB each and 4 MiB in total, and
 from an `os.Root`. It finds the size the way `Open` does, from a `Stat` method
 or by seeking to the end, so it reports the same length. A pipe has none.
 
+### Folding a surround stream to stereo
+
+`NewDownmix` folds a multichannel stream into a left and right pair through
+`ReadStereo`, a block at a time, for a previewer with two speakers. It places
+each channel by the WAV's speaker mask, so a 5.1 file keeps its own order, and
+never guesses one that the header does not give:
+
+```go
+d, err := sampleio.NewDownmix(rd, sampleio.DownmixOptions{})
+left, right := make([]float32, 4096), make([]float32, 4096)
+for {
+    n, err := d.ReadStereo(left, right)
+    // left[:n] and right[:n] are the folded block
+    if err == io.EOF {
+        break
+    }
+}
+```
+
+The front left and right go to their own outputs, the center and LFE to both,
+and the back and side speakers to the output on their side. `StereoGains`
+sets the coefficient of each kind, and `DefaultStereoGains` (front at unity,
+center and surround at -3.01 dB, LFE out) is what an empty option takes. A
+stream of more than two channels with no speaker mask is refused rather than
+folded in a guessed order; `DownmixOptions.Speakers` names the speaker of each
+channel in file order, and also overrides a wrong header. `FoldStereo` does the
+same fold for one block a caller has already read with `ReadPlanar`.
+
 ### Writing a capture
 
 `sampleio.Writer` takes full-scale samples at any width and writes a WAV,

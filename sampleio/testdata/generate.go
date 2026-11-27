@@ -131,4 +131,29 @@ func main() {
 		log.Fatalf("ffmpeg: %v", err)
 	}
 	fmt.Println("wrote tone-rf64.wav")
+
+	// A 5.1 fold fixture: six frames, an impulse in one channel of each, so a
+	// downmix can be checked channel by channel. The levels halve each time so
+	// a mixup tells itself apart. ffmpeg writes WAVE_FORMAT_EXTENSIBLE with the
+	// standard 5.1 mask, FL FR FC LFE BL BR, which is the order the impulses
+	// are in.
+	surround := filepath.Join(dir, "surround-51-i16le.wav")
+	raw51 := filepath.Join(dir, "surround.tmp.raw")
+	levels := []float64{0.5, 0.25, 0.125, 0.0625, 0.03125, 0.015625}
+	pcm51 := make([]byte, 48*len(levels))
+	for c, v := range levels {
+		binary.LittleEndian.PutUint64(pcm51[c*48+8*c:], math.Float64bits(v))
+	}
+	if err := os.WriteFile(raw51, pcm51, 0o644); err != nil {
+		log.Fatal(err)
+	}
+	defer os.Remove(raw51)
+	cmd = exec.Command("ffmpeg", "-v", "error", "-y",
+		"-f", "f64le", "-ar", fmt.Sprint(rate), "-ac", "6",
+		"-channel_layout", "5.1", "-i", raw51, "-c:a", "pcm_s16le", surround)
+	cmd.Stderr = os.Stderr
+	if err := cmd.Run(); err != nil {
+		log.Fatalf("ffmpeg: %v", err)
+	}
+	fmt.Println("wrote surround-51-i16le.wav")
 }

@@ -122,3 +122,36 @@ func ExampleWriter() {
 	}
 	fmt.Println(w.Info().Frames, "frames")
 }
+
+// A Downmix folds a multichannel stream to stereo a block at a time. The 5.1
+// fixture holds one impulse per channel, so the fold puts each on the output
+// its speaker calls for: the front left and right on their own side, the center
+// on both, the LFE nowhere at the default gain, and the backs on their side.
+func ExampleDownmix() {
+	rd, err := sampleio.Open("testdata/surround-51-i16le.wav", sampleio.Layout{})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer rd.Close() //nolint:errcheck // a read-only example
+	d, err := sampleio.NewDownmix(rd, sampleio.DownmixOptions{})
+	if err != nil {
+		log.Fatal(err)
+	}
+	left, right := make([]float64, 4096), make([]float64, 4096)
+	n, err := d.ReadStereo(left, right)
+	if err != nil && !errors.Is(err, io.EOF) {
+		log.Fatal(err)
+	}
+	fmt.Println(n, "frames,", d.Info().ChannelMask, "is the speaker mask")
+	for i := range n {
+		fmt.Printf("%d L %.4f R %.4f\n", i, left[i], right[i])
+	}
+	// Output:
+	// 6 frames, 63 is the speaker mask
+	// 0 L 0.5000 R 0.0000
+	// 1 L 0.0000 R 0.2500
+	// 2 L 0.0884 R 0.0884
+	// 3 L 0.0000 R 0.0000
+	// 4 L 0.0221 R 0.0000
+	// 5 L 0.0000 R 0.0110
+}

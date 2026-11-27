@@ -97,6 +97,10 @@ Go 1.27.
   filling in the WAV sizes on `Close` when the destination can seek. A-law
   and mu-law WAVs and headerless streams read and write as `pcm.ALaw` and
   `pcm.MuLaw`, and the `Speaker` constants name the bits of a channel mask.
+  `NewDownmix` folds a multichannel stream into stereo a block at a time,
+  placing each channel by its speaker mask (or an explicit
+  `DownmixOptions.Speakers` when the header has none), with the coefficient of
+  each kind of speaker set by `StereoGains`; `FoldStereo` does one block.
 - `analysis`: measuring a `dsp.Processor[float64, float64]` at a given input
   rate, exactly from its transfer function where it has a real one, and
   analyzing recordings in one pass. `Adapt` measures a filter at any sample

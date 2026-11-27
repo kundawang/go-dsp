@@ -47,6 +47,22 @@
 // For a WAV, Chunks returns the chunks that come before the samples, such as
 // LIST, bext and cue, and Info().ChannelMask is the speaker assignment.
 //
+// # Folding a surround stream to stereo
+//
+// NewDownmix folds a multichannel stream into a left and right pair through
+// ReadStereo, a block at a time, so a 5.1 WAV reads as stereo with no more
+// memory than a short one. It assigns a channel to a speaker by the WAV's
+// speaker mask, which keeps a 5.1 file in its own order rather than guessing
+// one, and folds the front left and right to their own outputs, the center and
+// LFE to both, and the back and side speakers to the output on their side.
+// StereoGains sets the coefficient of each kind of speaker.
+//
+// A stream of more than two channels with no mask is refused rather than
+// folded in some guessed order: DownmixOptions.Speakers gives the speaker of
+// each channel in file order, which also corrects a header whose mask is
+// wrong. FoldStereo does the same fold for one block a caller has already read
+// with ReadPlanar.
+//
 // # Writing
 //
 // A Writer mirrors a Reader. WriteSamples writes a stream of one channel or
